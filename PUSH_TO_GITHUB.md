@@ -16,9 +16,18 @@ Your local repository is ready. Two commits are staged:
 - **Do NOT initialize with README** (you already have one)
 - Click **Create repository**
 
-### 2. Connect your local repo and push
+### 2. Push using the automated script (easiest)
 
-Copy the HTTPS URL from your newly created GitHub repository, then run:
+```bash
+cd /Users/soumik/Desktop/Code/minors-fintech
+./push.sh YOUR_USERNAME
+```
+
+Replace `YOUR_USERNAME` with your GitHub username (e.g., `./push.sh soumik`).
+
+### 3. Or push manually
+
+If you prefer manual control:
 
 ```bash
 cd /Users/soumik/Desktop/Code/minors-fintech
