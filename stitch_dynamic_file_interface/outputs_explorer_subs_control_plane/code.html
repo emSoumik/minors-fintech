@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SUBS Control Plane - Outputs Explorer</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            font-size: 20px;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, .headline-font {
+            font-family: 'Manrope', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #dbe4e7;
+            border-radius: 10px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "primary-container": "#d2e4fb",
+                      "on-secondary-fixed-variant": "#435f6d",
+                      "secondary-container": "#c9e7f7",
+                      "tertiary": "#5a5d78",
+                      "surface-variant": "#dbe4e7",
+                      "primary-dim": "#435467",
+                      "on-primary-fixed-variant": "#4c5d70",
+                      "tertiary-container": "#dbddfe",
+                      "inverse-primary": "#d5e7fe",
+                      "secondary": "#466370",
+                      "surface": "#f8f9fa",
+                      "secondary-dim": "#3a5764",
+                      "outline-variant": "#abb3b7",
+                      "error-container": "#fe8983",
+                      "on-surface-variant": "#586064",
+                      "primary-fixed-dim": "#c4d6ed",
+                      "on-tertiary-fixed-variant": "#555873",
+                      "secondary-fixed-dim": "#bbd9e9",
+                      "tertiary-fixed": "#dbddfe",
+                      "on-secondary-fixed": "#264350",
+                      "surface-bright": "#f8f9fa",
+                      "on-tertiary-container": "#4b4e69",
+                      "surface-dim": "#d1dce0",
+                      "primary-fixed": "#d2e4fb",
+                      "on-primary-fixed": "#304153",
+                      "on-error-container": "#752121",
+                      "inverse-surface": "#0c0f10",
+                      "outline": "#737c7f",
+                      "on-primary": "#f5f8ff",
+                      "surface-container": "#eaeff1",
+                      "background": "#f8f9fa",
+                      "surface-container-low": "#f1f4f6",
+                      "error": "#9f403d",
+                      "on-surface": "#2b3437",
+                      "error-dim": "#4e0309",
+                      "surface-container-highest": "#dbe4e7",
+                      "tertiary-fixed-dim": "#cdcfef",
+                      "on-error": "#fff7f6",
+                      "on-secondary": "#f3faff",
+                      "primary": "#4f6073",
+                      "surface-tint": "#4f6073",
+                      "inverse-on-surface": "#9b9d9e",
+                      "secondary-fixed": "#c9e7f7",
+                      "on-tertiary": "#faf8ff",
+                      "tertiary-dim": "#4e516c",
+                      "on-secondary-container": "#395663",
+                      "on-tertiary-fixed": "#393c55",
+                      "surface-container-high": "#e3e9ec",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-container": "#425366",
+                      "on-background": "#2b3437"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "fontFamily": {
+                      "headline": ["Manrope"],
+                      "body": ["Inter"],
+                      "label": ["Inter"]
+              }
+            },
+          },
+        }
+      </script>
+</head>
+<body class="bg-surface text-on-surface overflow-hidden">
+<!-- SideNavBar Shell -->
+<aside class="h-screen w-64 border-r-0 fixed left-0 top-0 flex flex-col py-6 pr-4 bg-slate-50 z-50">
+<div class="px-6 mb-10">
+<h1 class="text-xl font-bold tracking-tight text-slate-800 headline-font">SUBS</h1>
+<p class="text-xs tracking-wider uppercase text-on-surface-variant font-medium">Control Plane</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center px-6 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 ease-in-out scale-95 group" href="#">
+<span class="material-symbols-outlined mr-3">dashboard</span>
+<span class="text-sm font-medium">Dashboard</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 ease-in-out scale-95 group" href="#">
+<span class="material-symbols-outlined mr-3">add_circle</span>
+<span class="text-sm font-medium">New Run</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 ease-in-out scale-95 group" href="#">
+<span class="material-symbols-outlined mr-3">analytics</span>
+<span class="text-sm font-medium">Monitor</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 ease-in-out scale-95 group" href="#">
+<span class="material-symbols-outlined mr-3">assessment</span>
+<span class="text-sm font-medium">Results</span>
+</a>
+<!-- Active State for Explorer -->
+<a class="flex items-center px-6 py-3 bg-white text-slate-900 font-semibold rounded-r-full shadow-sm scale-95 transition-all" href="#">
+<span class="material-symbols-outlined mr-3">folder_open</span>
+<span class="text-sm">Explorer</span>
+</a>
+<a class="flex items-center px-6 py-3 text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 ease-in-out scale-95 group" href="#">
+<span class="material-symbols-outlined mr-3">history</span>
+<span class="text-sm font-medium">History</span>
+</a>
+</nav>
+<div class="px-6 mt-auto pt-6">
+<div class="flex items-center gap-3 p-3 bg-slate-100/50 rounded-xl">
+<img alt="Research Lead Profile" class="w-8 h-8 rounded-full bg-slate-200" data-alt="professional portrait of a research scientist in a minimalist modern lab setting with soft clinical lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNLolFwCi-CmUS_E9q81PrMtp4GyiBEmcmgnA_mZ-0qB7-P4KxW5eAHdoULICK5URRS1lIbSggjyv3y1GdzWe1TRFBmZvrLrAggzkEjJ5iUldCo-Rubi02-fK2QIu6GEv_dcsR6qpn4SbVSiZzOUmySoGMl9HBbAosWBLYK0GPLVt8QJakRKvooh8UBPZHlqVpOxb0u6-raAuXyV1YHN0zPHmdNjKzLxgcEUpBznETbOkBrYi9S-QPnVs7MJiSyAOeJHFwdsqWFzs"/>
+<div class="overflow-hidden">
+<p class="text-sm font-semibold truncate text-slate-900">Research Lead</p>
+<p class="text-xs text-slate-500 truncate">Lead Investigator</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- TopNavBar Shell -->
+<header class="fixed top-0 right-0 w-[calc(100%-16rem)] h-16 z-40 bg-white/85 backdrop-blur-xl flex justify-between items-center px-8 border-b border-surface-container">
+<div class="flex items-center space-x-6">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-xs tracking-wider uppercase text-on-surface-variant font-bold">Environment: Production</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-slate-400 text-sm">pause_circle</span>
+<span class="text-xs tracking-wider uppercase text-on-surface-variant font-bold">Status: Idle</span>
+</div>
+</div>
+<div class="flex items-center space-x-4">
+<div class="flex items-center bg-surface-container-low px-3 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-on-surface-variant mr-2 text-lg">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48 text-on-surface placeholder:text-on-surface-variant/50" placeholder="Search artifacts..." type="text"/>
+</div>
+<button class="flex items-center px-4 py-2 bg-gradient-to-b from-primary to-primary-dim text-on-primary rounded-lg text-sm font-semibold shadow-sm opacity-90 hover:opacity-100 transition-opacity">
+                Deploy Run
+            </button>
+<div class="flex items-center gap-2 px-2 border-l border-surface-container ml-2">
+<button class="p-2 text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-16 h-screen overflow-hidden flex flex-col bg-surface-bright">
+<div class="flex flex-1 overflow-hidden p-8 gap-8">
+<!-- Artifact Registry (Left Column) -->
+<section class="w-1/3 flex flex-col">
+<div class="mb-6">
+<h2 class="text-2xl font-extrabold headline-font text-on-surface tracking-tight">Artifact Registry</h2>
+<p class="text-sm text-on-surface-variant">4 generated files in current run</p>
+</div>
+<div class="flex-1 overflow-y-auto pr-4 custom-scrollbar space-y-3">
+<!-- File Card: JSON -->
+<div class="p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group cursor-pointer border-l-4 border-primary">
+<div class="flex items-start gap-4">
+<div class="p-2 bg-primary-container text-on-primary-container rounded-lg">
+<span class="material-symbols-outlined">description</span>
+</div>
+<div class="flex-1">
+<h3 class="text-sm font-semibold text-on-surface">simulation_results.json</h3>
+<p class="text-xs text-on-surface-variant mt-0.5">1.2 MB • Updated 2m ago</p>
+<div class="mt-2 flex gap-1.5">
+<span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container rounded-full text-[10px] font-bold uppercase tracking-wider">Raw Data</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-sm opacity-0 group-hover:opacity-100 transition-opacity">open_in_new</span>
+</div>
+</div>
+<!-- File Card: CSV (Selected State) -->
+<div class="p-4 bg-primary-container/30 rounded-xl shadow-sm border-l-4 border-primary ring-1 ring-primary/20 cursor-pointer">
+<div class="flex items-start gap-4">
+<div class="p-2 bg-primary text-on-primary rounded-lg">
+<span class="material-symbols-outlined">table_chart</span>
+</div>
+<div class="flex-1">
+<h3 class="text-sm font-semibold text-on-surface">results.csv</h3>
+<p class="text-xs text-on-surface-variant mt-0.5">450 KB • Updated 5m ago</p>
+<div class="mt-2 flex gap-1.5">
+<span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container rounded-full text-[10px] font-bold uppercase tracking-wider">Dataset</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-sm">check_circle</span>
+</div>
+</div>
+<!-- File Card: PNG -->
+<div class="p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group cursor-pointer border-l-4 border-transparent">
+<div class="flex items-start gap-4">
+<div class="p-2 bg-tertiary-container text-on-tertiary-container rounded-lg">
+<span class="material-symbols-outlined">image</span>
+</div>
+<div class="flex-1">
+<h3 class="text-sm font-semibold text-on-surface">results_figure.png</h3>
+<p class="text-xs text-on-surface-variant mt-0.5">4.8 MB • Updated 12m ago</p>
+<div class="mt-2 flex gap-1.5">
+<span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container rounded-full text-[10px] font-bold uppercase tracking-wider">Visualization</span>
+</div>
+</div>
+</div>
+</div>
+<!-- File Card: DOCX -->
+<div class="p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group cursor-pointer border-l-4 border-transparent">
+<div class="flex items-start gap-4">
+<div class="p-2 bg-blue-100 text-blue-700 rounded-lg">
+<span class="material-symbols-outlined">article</span>
+</div>
+<div class="flex-1">
+<h3 class="text-sm font-semibold text-on-surface">updated_paper.docx</h3>
+<p class="text-xs text-on-surface-variant mt-0.5">15.4 MB • Processing...</p>
+<div class="mt-2 flex gap-1.5">
+<span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container rounded-full text-[10px] font-bold uppercase tracking-wider">Publication</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Paper Status Card -->
+<div class="mt-6 p-5 bg-slate-900 rounded-2xl text-white shadow-xl relative overflow-hidden">
+<div class="relative z-10">
+<div class="flex items-center justify-between mb-4">
+<h4 class="text-xs font-bold uppercase tracking-widest text-slate-400">Paper Update Status</h4>
+<span class="flex h-2 w-2 rounded-full bg-blue-400 animate-pulse"></span>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-xs mb-1.5 font-medium">
+<span>Syncing results to LaTeX/Word</span>
+<span class="text-blue-400">88%</span>
+</div>
+<div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+<div class="bg-blue-400 h-full w-[88%] rounded-full shadow-[0_0_8px_rgba(96,165,250,0.5)]"></div>
+</div>
+</div>
+<div class="flex items-center gap-3 text-xs text-slate-300">
+<span class="material-symbols-outlined text-sm text-emerald-400">verified</span>
+<span>Local backup created: <code class="text-slate-400">v1.2.4_BAK</code></span>
+</div>
+</div>
+</div>
+<!-- Decorative abstract shape -->
+<div class="absolute -bottom-10 -right-10 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
+</div>
+</section>
+<!-- Preview Area (Right Column) -->
+<section class="flex-1 flex flex-col bg-surface-container-low rounded-3xl overflow-hidden relative">
+<!-- Preview Header -->
+<div class="px-8 py-5 bg-white/50 backdrop-blur-md flex items-center justify-between border-b border-surface-container-high">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">table_chart</span>
+<div>
+<h2 class="text-sm font-bold headline-font text-on-surface">results.csv</h2>
+<p class="text-[10px] uppercase tracking-tighter text-on-surface-variant font-bold">Preview Mode: Data Grid</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined">zoom_in</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-colors">
+<span class="material-symbols-outlined">download</span>
+</button>
+<button class="ml-2 px-4 py-2 bg-surface text-on-surface text-xs font-bold rounded-lg border border-outline-variant/30 hover:bg-white transition-all">
+                            Full Screen
+                        </button>
+</div>
+</div>
+<!-- Preview Content: Data Grid -->
+<div class="flex-1 overflow-auto p-8 custom-scrollbar">
+<div class="bg-white rounded-2xl shadow-sm border border-surface-container-high overflow-hidden">
+<table class="w-full text-left text-sm border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-surface-container-high">
+<th class="px-6 py-4 font-bold text-on-surface-variant text-xs uppercase tracking-wider">Timestamp</th>
+<th class="px-6 py-4 font-bold text-on-surface-variant text-xs uppercase tracking-wider">Variable_ID</th>
+<th class="px-6 py-4 font-bold text-on-surface-variant text-xs uppercase tracking-wider">Value_Obs</th>
+<th class="px-6 py-4 font-bold text-on-surface-variant text-xs uppercase tracking-wider">Delta</th>
+<th class="px-6 py-4 font-bold text-on-surface-variant text-xs uppercase tracking-wider">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container">
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:11</td>
+<td class="px-6 py-4 text-xs font-semibold">SIG_ALPHA_01</td>
+<td class="px-6 py-4 text-xs">0.88219</td>
+<td class="px-6 py-4 text-xs text-emerald-600 font-medium">+0.012</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[10px] font-bold">STABLE</span></td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:15</td>
+<td class="px-6 py-4 text-xs font-semibold">SIG_BETA_02</td>
+<td class="px-6 py-4 text-xs">1.10922</td>
+<td class="px-6 py-4 text-xs text-error font-medium">-0.442</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-error-container/20 text-error rounded-md text-[10px] font-bold">VOLATILE</span></td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:19</td>
+<td class="px-6 py-4 text-xs font-semibold">SIG_ALPHA_01</td>
+<td class="px-6 py-4 text-xs">0.89123</td>
+<td class="px-6 py-4 text-xs text-emerald-600 font-medium">+0.009</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[10px] font-bold">STABLE</span></td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:24</td>
+<td class="px-6 py-4 text-xs font-semibold">GAMMA_REF</td>
+<td class="px-6 py-4 text-xs">4.00192</td>
+<td class="px-6 py-4 text-xs text-on-surface-variant">0.000</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-md text-[10px] font-bold">NOMINAL</span></td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:31</td>
+<td class="px-6 py-4 text-xs font-semibold">SIG_ALPHA_01</td>
+<td class="px-6 py-4 text-xs">0.88771</td>
+<td class="px-6 py-4 text-xs text-error font-medium">-0.003</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-[10px] font-bold">STABLE</span></td>
+</tr>
+<tr class="hover:bg-slate-50 transition-colors">
+<td class="px-6 py-4 text-xs font-mono">2023-11-20 14:02:40</td>
+<td class="px-6 py-4 text-xs font-semibold">SIG_BETA_02</td>
+<td class="px-6 py-4 text-xs">1.09211</td>
+<td class="px-6 py-4 text-xs text-error font-medium">-0.017</td>
+<td class="px-6 py-4"><span class="px-2 py-0.5 bg-error-container/20 text-error rounded-md text-[10px] font-bold">VOLATILE</span></td>
+</tr>
+</tbody>
+</table>
+<div class="px-6 py-4 bg-surface-container-low border-t border-surface-container-high flex justify-center">
+<button class="text-xs font-bold text-primary hover:underline">Load 500 more rows</button>
+</div>
+</div>
+<!-- Small Bento Card for Quick Stats -->
+<div class="grid grid-cols-3 gap-6 mt-8">
+<div class="p-6 bg-white rounded-2xl shadow-sm">
+<p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Total Rows</p>
+<p class="text-2xl font-extrabold headline-font text-on-surface">1,248,012</p>
+</div>
+<div class="p-6 bg-white rounded-2xl shadow-sm">
+<p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Data Integrity</p>
+<div class="flex items-center gap-2">
+<p class="text-2xl font-extrabold headline-font text-on-surface">99.9%</p>
+<span class="material-symbols-outlined text-emerald-500">verified</span>
+</div>
+</div>
+<div class="p-6 bg-white rounded-2xl shadow-sm">
+<p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-2">Computed Drift</p>
+<p class="text-2xl font-extrabold headline-font text-on-surface">0.004</p>
+</div>
+</div>
+</div>
+<!-- Footer Tonal Island -->
+<div class="px-8 py-4 bg-surface-container-highest flex items-center justify-between">
+<div class="flex gap-6">
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold text-on-surface-variant">Encoding:</span>
+<span class="text-xs font-mono bg-white px-2 py-1 rounded border border-surface-container-high">UTF-8</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold text-on-surface-variant">Separator:</span>
+<span class="text-xs font-mono bg-white px-2 py-1 rounded border border-surface-container-high">Comma ( , )</span>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant italic">Showing first 100 entries of 1.2M</p>
+</div>
+</section>
+</div>
+</main>
+</body></html>

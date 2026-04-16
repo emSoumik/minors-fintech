@@ -1,0 +1,19 @@
+{
+  "name": "subs-control-plane",
+  "version": "0.1.0",
+  "description": "Synthetic User Behavior Simulation Control Plane",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev:stack",
+    "frontend": "cd frontend && npm run dev",
+    "dev:stack": "concurrently --kill-others --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"npm run backend\" \"npm run frontend\"",
+    "backend": ".venv/bin/python -m src.app",
+    "build": "cd frontend && npm run build",
+    "start:frontend": "cd frontend && npm start",
+    "start": "npm run build && npm run start:frontend",
+    "lint": "cd frontend && npm run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "id": 0,
+    "name": "Sarah Miller",
+    "age": 31,
+    "occupation": "Freelance Graphic Designer",
+    "income_bracket": "medium",
+    "tech_savviness": "high",
+    "shopping_style": "impulse-buyer",
+    "risk_tolerance": 0.4,
+    "traits": {
+      "openness": 0.65,
+      "conscientiousness": 0.22,
+      "extraversion": 0.39,
+      "agreeableness": 0.36,
+      "neuroticism": 0.72
+    },
+    "backstory": "Sarah often finds herself browsing online stores late at night, easily swayed by attractive visuals and limited-time offers. She frequently makes purchases on a whim, sometimes regretting them later but rarely taking the time to return items."
+  },
+  {
+    "id": 1,
+    "name": "Eleanor Vance",
+    "age": 42,
+    "occupation": "Librarian",
+    "income_bracket": "medium",
+    "tech_savviness": "medium",
+    "shopping_style": "value-conscious",
+    "risk_tolerance": 0.35,
+    "traits": {
+      "openness": 0.67,
+      "conscientiousness": 0.82,
+      "extraversion": 0.26,
+      "agreeableness": 0.5,
+      "neuroticism": 0.22
+    },
+    "backstory": "Eleanor meticulously researches products, comparing reviews and prices across multiple sites before making a purchase. She rarely succumbs to impulse buys, preferring to invest in durable, high-quality items that will last."
+  },
+  {
+    "id": 2,
+    "name": "Sarah Chen",
+    "age": 32,
+    "occupation": "Accountant",
+    "income_bracket": "medium",
+    "tech_savviness": "medium",
+    "shopping_style": "price-first",
+    "risk_tolerance": 0.4,
+    "traits": {
+      "openness": 0.35,
+      "conscientiousness": 0.55,
+      "extraversion": 0.22,
+      "agreeableness": 0.34,
+      "neuroticism": 0.65
+    },
+    "backstory": "Sarah meticulously compares prices and reads reviews before making any online purchase, often spending hours to ensure she gets the best value. She prefers to stick with brands she knows and trusts, avoiding new or unknown sellers to minimize potential disappointment."
+  }
+]
