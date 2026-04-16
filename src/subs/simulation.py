@@ -103,7 +103,7 @@ def run_simulation(
     *,
     client: GeminiClient,
     max_steps: int = 10,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.1-flash-lite-preview",
     temperature: float = 0.6,
 ) -> dict[str, Any]:
     action_log: list[dict[str, Any]] = []
@@ -160,7 +160,7 @@ def run_unpersonalized_baseline(
     *,
     client: GeminiClient,
     max_steps: int = 10,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.1-flash-lite-preview",
     temperature: float = 0.6,
 ) -> dict[str, Any]:
     action_log: list[dict[str, Any]] = []

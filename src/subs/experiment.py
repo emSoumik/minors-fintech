@@ -90,7 +90,7 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--max-steps", type=int, default=10, help="Maximum steps per session")
-    parser.add_argument("--model", default="gemini-2.5-flash", help="Gemini model")
+    parser.add_argument("--model", default="gemini-3.1-flash-lite-preview", help="Gemini model")
     parser.add_argument("--temperature", type=float, default=0.6, help="Sampling temperature")
     parser.add_argument(
         "--sleep",

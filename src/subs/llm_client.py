@@ -16,11 +16,11 @@ GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 @dataclass
 class GeminiClient:
     api_key: str
-    default_model: str = "gemini-2.5-flash"
+    default_model: str = "gemini-3.1-flash-lite-preview"
     timeout_seconds: int = 90
 
     @classmethod
-    def from_env(cls, default_model: str = "gemini-2.5-flash") -> "GeminiClient":
+    def from_env(cls, default_model: str = "gemini-3.1-flash-lite-preview") -> "GeminiClient":
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise EnvironmentError("GEMINI_API_KEY not set. Add it to your environment or .env file.")

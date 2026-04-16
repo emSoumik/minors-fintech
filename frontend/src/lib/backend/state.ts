@@ -79,8 +79,8 @@ export async function ensureRunStorage(): Promise<void> {
   }
 }
 
-function buildArtifacts(runId: string): RunArtifacts {
-  const artifactsDir = resolveRunArtifactsDir(runId);
+function buildArtifacts(run_id: string): RunArtifacts {
+  const artifactsDir = resolveRunArtifactsDir(run_id);
   return {
     simulationResultsJson: toRepoRelative(`${artifactsDir}/simulation_results.json`),
     resultsCsv: toRepoRelative(`${artifactsDir}/results.csv`),
@@ -88,8 +88,6 @@ function buildArtifacts(runId: string): RunArtifacts {
     baselineResultsCsv: toRepoRelative(`${artifactsDir}/baseline_results.csv`),
     metricsSummaryJson: toRepoRelative(`${artifactsDir}/metrics_summary.json`),
     resultsFigurePng: toRepoRelative(`${artifactsDir}/results_figure.png`),
-    updatedPaperDocx: toRepoRelative(`${artifactsDir}/conference_paper_SUBS_updated.docx`),
-    paperBackupDocx: toRepoRelative(`${artifactsDir}/conference_paper_SUBS.backup.docx`),
   };
 }
 
@@ -128,16 +126,9 @@ export async function createRunRecord(config: RunConfig, personaCount: number): 
     stages: {
       simulation: { status: "pending" },
       analysis: { status: "pending" },
-      paper_update: { status: "pending" },
     },
     pids: {},
     artifacts: buildArtifacts(runId),
-    paperUpdate: {
-      paperPath: "docs/paper/conference_paper_SUBS.docx",
-      inplace: false,
-      outputPath: buildArtifacts(runId).updatedPaperDocx,
-      backupPath: buildArtifacts(runId).paperBackupDocx,
-    },
   };
 
   await writeRunRecord(record);

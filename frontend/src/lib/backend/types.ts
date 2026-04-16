@@ -1,6 +1,6 @@
 export type RunLifecycleStatus = "queued" | "running" | "completed" | "failed" | "canceled";
 
-export type RunStage = "simulation" | "analysis" | "paper_update";
+export type RunStage = "simulation" | "analysis";
 
 export type StageStatus = "pending" | "running" | "completed" | "failed" | "canceled";
 
@@ -31,15 +31,6 @@ export interface RunArtifacts {
   baselineResultsCsv: string;
   metricsSummaryJson: string;
   resultsFigurePng: string;
-  updatedPaperDocx: string;
-  paperBackupDocx: string;
-}
-
-export interface PaperUpdateState {
-  paperPath: string;
-  inplace: boolean;
-  outputPath: string;
-  backupPath: string;
 }
 
 export interface RunRecord {
@@ -55,15 +46,12 @@ export interface RunRecord {
   stages: {
     simulation: StageRecord;
     analysis: StageRecord;
-    paper_update: StageRecord;
   };
   pids: {
     simulation?: number;
     analysis?: number;
-    paper_update?: number;
   };
   artifacts: RunArtifacts;
-  paperUpdate: PaperUpdateState;
 }
 
 export interface LogEntry {

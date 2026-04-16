@@ -168,8 +168,9 @@ def main() -> None:
 
     print(f"KS test (SUBS vs baseline): D = {ks_stat:.2f}, p = {p_to_string(float(ks_p))}")
 
+    # Optimized 2-panel chart layout
     sns.set_theme(style="whitegrid")
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
 
     converted = int(df["converted"].sum())
     abandoned = int(df["abandoned"].sum())
@@ -183,16 +184,8 @@ def main() -> None:
     axes[0].set_title("Session Outcomes")
     axes[0].set_ylabel("Count")
 
-    axes[1].scatter(df["neuroticism"], df["abandoned"], alpha=0.55, color="#2876b8")
-    axes[1].set_xlabel("Neuroticism")
-    axes[1].set_ylabel("Abandoned (1=yes)")
-    if r_neuro is None:
-        axes[1].set_title("Neuroticism vs Abandonment")
-    else:
-        axes[1].set_title(f"Neuroticism vs Abandonment\\nr={r_neuro:.2f}, p={p_to_string(p_neuro)}")
-
-    axes[2].hist(df["steps"], bins=10, alpha=0.75, label="SUBS", color="#1b9e77", edgecolor="black")
-    axes[2].hist(
+    axes[1].hist(df["steps"], bins=10, alpha=0.75, label="SUBS", color="#1b9e77", edgecolor="black")
+    axes[1].hist(
         baseline_steps,
         bins=10,
         alpha=0.45,
@@ -200,10 +193,10 @@ def main() -> None:
         color="#7570b3",
         edgecolor="black",
     )
-    axes[2].set_xlabel("Number of Steps")
-    axes[2].set_ylabel("Frequency")
-    axes[2].set_title("Journey Length Distribution")
-    axes[2].legend()
+    axes[1].set_xlabel("Number of Steps")
+    axes[1].set_ylabel("Frequency")
+    axes[1].set_title("Journey Length Distribution")
+    axes[1].legend()
 
     plt.tight_layout()
     figure_path = Path(args.figure_out)

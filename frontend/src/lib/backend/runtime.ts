@@ -69,8 +69,6 @@ const ARTIFACT_LABELS: Record<keyof RunArtifacts, string> = {
   baselineResultsCsv: "Baseline Results CSV",
   metricsSummaryJson: "Metrics Summary",
   resultsFigurePng: "Results Figure",
-  updatedPaperDocx: "Updated Paper",
-  paperBackupDocx: "Paper Backup",
 };
 
 function nowIso(): string {
@@ -154,15 +152,14 @@ async function appendLog(runId: string, message: string): Promise<void> {
 function deriveLifecycleStatus(record: RunRecord): RunLifecycleStatus {
   const simulation = record.stages.simulation.status;
   const analysis = record.stages.analysis.status;
-  const paperUpdate = record.stages.paper_update.status;
 
   if (simulation === "canceled") {
     return "canceled";
   }
-  if (simulation === "failed" || analysis === "failed" || paperUpdate === "failed") {
+  if (simulation === "failed" || analysis === "failed") {
     return "failed";
   }
-  if (simulation === "running" || analysis === "running" || paperUpdate === "running") {
+  if (simulation === "running" || analysis === "running") {
     return "running";
   }
   if (simulation === "completed") {
@@ -260,9 +257,6 @@ function parseProgressFromLogs(lines: string[], record: RunRecord): RunProgress 
     if (line.includes("[stage:analysis] started")) {
       stage = "analysis";
     }
-    if (line.includes("[stage:paper_update] started")) {
-      stage = "paper_update";
-    }
 
     if (line.includes("Error:") || line.includes("error:")) {
       errorLines += 1;
@@ -277,13 +271,8 @@ function parseProgressFromLogs(lines: string[], record: RunRecord): RunProgress 
     : record.stages.analysis.status === "running"
       ? 0.5
       : 0;
-  const paperProgress = record.stages.paper_update.status === "completed"
-    ? 1
-    : record.stages.paper_update.status === "running"
-      ? 0.5
-      : 0;
 
-  const weighted = 0.7 * simProgress + 0.15 * analysisProgress + 0.15 * paperProgress;
+  const weighted = 0.8 * simProgress + 0.2 * analysisProgress;
 
   return {
     stage,
@@ -442,20 +431,65 @@ export async function cancelRun(runId: string): Promise<RunRecord> {
 
   try {
     process.kill(pid, "SIGTERM");
-  } catch {
-    // no-op: process may already be gone
+  } catcsimPid = run.pids.simulation;
+  const analysisPid = run.pids.analysis;
+
+  if (simPid && run.stages.simulation.status === "running") {
+    try {
+      process.kill(simPid, "SIGTERM");
+    } catch {
+      // no-op
+    }
   }
 
-  const updated = await updateRunRecord(runId, (current) => ({
-    ...current,
-    lifecycleStatus: "canceled",
-    currentStage: "idle",
-    stages: {
-      ...current.stages,
-      simulation: {
-        ...current.stages.simulation,
-        status: "canceled",
-        endedAt: nowIso(),
+  if (analysisPid && run.stages.analysis.status === "running") {
+    try {
+      process.kill(analysisPid, "SIGTERM");
+    } catch {
+      // no-op
+    }
+  }
+
+  const updated = await updateRunRecord(runId, (current) => {
+    const next = { ...current };
+    if (next.stages.simulation.status === "running") {
+      next.stages.simulation.status = "canceled";
+      next.stages.simulation.endedAt = new Date().toISOString();
+    }
+    if (next.stages.analysis.status === "running") {
+      next.stages.analysis.status = "canceled";
+      next.stages.analysis.endedAt = new Date().toISOString();
+    }
+    next.lifecycleStatus = "canceled";
+    return next;
+  });
+
+  return updated;
+}
+
+export async function deleteRun(runId: string): Promise<void> {
+  const run = await readRunRecord(runId);
+  
+  // 1. Kill if running
+  if (run.lifecycleStatus === "running") {
+    await cancelRun(runId);
+  }
+
+  // 2. Delete run directory
+  const runDir = resolveRunDir(runId);
+  try {
+    await fs.rm(runDir, { recursive: true, force: true });
+  } catch (err) {
+    console.error(`Failed to delete run directory ${runDir}:`, err);
+  }
+
+  // 3. Update index
+  const indexPath = resolveRunsIndexPath();
+  const raw = await fs.readFile(indexPath, "utf-8");
+  const ids = JSON.parse(raw) as string[];
+  const nextIds = ids.filter(id => id !== runId);
+  await fs.writeFile(indexPath, JSON.stringify(nextIds, null, 2), "utf-8");
+}: nowIso(),
       },
     },
     pids: {
