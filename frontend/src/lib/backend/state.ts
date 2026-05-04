@@ -15,19 +15,19 @@ import {
 import { RunArtifacts, RunConfig, RunRecord } from "@/lib/backend/types";
 
 const DEFAULT_CONFIG: RunConfig = {
-  personasPath: "data/personas.json",
+  personasPath: "data/personas_smoke.json",
   repeats: 1,
   baselineRuns: 4,
-  maxSteps: 10,
+  maxSteps: 5,
   model: "gemini-3.1-flash-lite-preview",
   temperature: 0.6,
-  maxParallel: 4,
+  maxParallel: 5,
   sleep: 0.8,
   skipBaseline: false,
 };
 
 const MIN_PARALLEL = 1;
-const MAX_PARALLEL = 4;
+const MAX_PARALLEL = 5;
 const MAX_BASELINE_RUNS = 4;
 const MAX_SLEEP_SECONDS = 10;
 

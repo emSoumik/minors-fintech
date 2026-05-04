@@ -3,7 +3,7 @@ import { ArtifactInfo, ResultsPayload, RunRecord, RunConfig } from "@/lib/backen
 export interface RunDetailsResponse {
   run: RunRecord;
   progress: {
-    stage: "simulation" | "baseline" | "analysis" | "paper_update" | "idle";
+    stage: "simulation" | "baseline" | "analysis" | "idle";
     completedSessions: number;
     totalSessions: number;
     completedBaselineRuns: number;
@@ -16,7 +16,15 @@ export interface RunDetailsResponse {
 }
 
 async function parseJson<T>(response: Response): Promise<T> {
-  const payload = (await response.json()) as T & { error?: string };
+  const contentType = response.headers.get("content-type") ?? "";
+  const rawBody = await response.text();
+
+  if (!contentType.includes("application/json")) {
+    const preview = rawBody.trim().slice(0, 180);
+    throw new Error(preview ? `Unexpected non-JSON response (${response.status}): ${preview}` : `Unexpected non-JSON response (${response.status})`);
+  }
+
+  const payload = (rawBody ? (JSON.parse(rawBody) as T & { error?: string }) : ({} as T & { error?: string }));
   if (!response.ok) {
     const message = (payload as { error?: string }).error || `Request failed (${response.status})`;
     throw new Error(message);
@@ -58,21 +66,13 @@ export async function triggerAnalysis(runId: string): Promise<RunRecord> {
   return payload.run;
 }
 
-export async function triggerPaperUpdate(
-  runId: string,
-  body: { paperPath?: string; inplace?: boolean; outputPath?: string },
-): Promise<RunRecord> {
-  const response = await fetch(`/api/runs/${runId}/paper-update`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  const payload = await parseJson<{ run: RunRecord }>(response);
-  return payload.run;
-}
-
 export async function getResults(runId: string): Promise<ResultsPayload> {
   const response = await fetch(`/api/runs/${runId}/results`, { cache: "no-store" });
   return parseJson<ResultsPayload>(response);
+}
+
+export async function getRunLogs(runId: string, tail = 500): Promise<string[]> {
+  const response = await fetch(`/api/runs/${runId}/logs?tail=${tail}`, { cache: "no-store" });
+  const payload = await parseJson<{ logs: string[] }>(response);
+  return payload.logs;
 }

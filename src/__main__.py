@@ -1,6 +1,6 @@
 """Entry point for running the SUBS backend server."""
 
-from src.app import app, BACKEND_HOST, BACKEND_PORT
+from src.app import BACKEND_HOST, BACKEND_PORT, app
 
 if __name__ == "__main__":
     print(f"🚀 SUBS Control Plane Backend starting on {BACKEND_HOST}:{BACKEND_PORT}")

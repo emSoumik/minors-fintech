@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/Header";
-import { Download, TrendingUp, BarChart3, Loader2 } from "lucide-react";
+import { ArtifactViewer } from "@/components/ArtifactViewer";
+import { Download, TrendingUp, BarChart3, Loader2, Eye, FileJson } from "lucide-react";
 import { getResults, getRunDetails, listRuns } from "@/lib/api";
-import { ResultsPayload, RunRecord } from "@/lib/backend/types";
+import { ResultsPayload, RunRecord, ArtifactInfo } from "@/lib/backend/types";
 
 export default function ResultsPage() {
   return (
@@ -36,6 +37,7 @@ function ResultsContent() {
   const [payload, setPayload] = useState<ResultsPayload | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedArtifact, setSelectedArtifact] = useState<ArtifactInfo | null>(null);
 
   const loadRuns = useCallback(async () => {
     try {
@@ -235,7 +237,73 @@ function ResultsContent() {
             </tbody>
           </table>
         </div>
+
+        <div className="bg-white rounded-3xl p-8 border border-stone-200 shadow-sm">
+          <div className="flex items-center gap-3 mb-6">
+            <FileJson className="w-6 h-6 text-indigo-600" />
+            <h3 className="text-xl font-extrabold text-stone-900 tracking-tight">Artifact Registry</h3>
+          </div>
+
+          {!payload || payload.artifacts.length === 0 ? (
+            <p className="text-stone-500">No artifacts available for this run yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {payload.artifacts.map((artifact) => (
+                <div
+                  key={artifact.key}
+                  className={`rounded-xl border p-4 transition-all ${
+                    artifact.exists
+                      ? "bg-stone-50 border-stone-200 hover:shadow-md"
+                      : "bg-stone-100 border-stone-300 opacity-60"
+                  }`}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h4 className="font-bold text-stone-900">{artifact.label}</h4>
+                      <p className="text-xs text-stone-500 mt-1 font-mono">{artifact.key}</p>
+                    </div>
+                    {artifact.exists && (
+                      <span className="inline-block w-2 h-2 bg-emerald-500 rounded-full"></span>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2 mt-4">
+                    {artifact.exists ? (
+                      <>
+                        <button
+                          onClick={() => setSelectedArtifact(artifact)}
+                          className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-semibold rounded-lg transition-all text-sm"
+                        >
+                          <Eye className="w-4 h-4" />
+                          View
+                        </button>
+                        <a
+                          href={artifact.downloadUrl}
+                          className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold rounded-lg transition-all text-sm"
+                        >
+                          <Download className="w-4 h-4" />
+                          Download
+                        </a>
+                      </>
+                    ) : (
+                      <div className="w-full px-3 py-2 bg-stone-200 text-stone-600 font-semibold rounded-lg text-center text-sm">
+                        Not Available
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {selectedArtifact && (
+        <ArtifactViewer
+          artifact={selectedArtifact}
+          onClose={() => setSelectedArtifact(null)}
+        />
+      )}
     </div>
   );
 }

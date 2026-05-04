@@ -5,7 +5,9 @@ import path from "node:path";
 import {
   ensurePathWithinRepo,
   resolveFromRepo,
+  resolveRunDir,
   resolveRunLogPath,
+  resolveRunsIndexPath,
   toRepoRelative,
 } from "@/lib/backend/paths";
 import {
@@ -27,8 +29,7 @@ import {
   RunStage,
 } from "@/lib/backend/types";
 
-const LOCAL_PYTHON_BIN = path.resolve(process.cwd(), "..", ".venv", "bin", "python");
-const PYTHON_BIN = process.env.PYTHON_BIN || (existsSync(LOCAL_PYTHON_BIN) ? LOCAL_PYTHON_BIN : "python3");
+const PYTHON_BIN = process.env.PYTHON_BIN || path.resolve(process.cwd(), "..", "venv", "bin", "python");
 
 let runCreationLock = false;
 
@@ -41,19 +42,14 @@ async function hasGeminiApiKey(): Promise<boolean> {
   const envPath = path.resolve(process.cwd(), "..", ".env");
   try {
     const raw = await fs.readFile(envPath, "utf-8");
-    const lines = raw.split(/\r?\n/);
-
-    for (const line of lines) {
+    for (const line of raw.split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#") || !trimmed.startsWith("GEMINI_API_KEY=")) {
         continue;
       }
 
-      const value = trimmed.slice("GEMINI_API_KEY=".length).trim().replace(/^['\"]|['\"]$/g, "");
-      if (value && !value.toLowerCase().includes("your_api_key")) {
-        return true;
-      }
-      return false;
+      const value = trimmed.slice("GEMINI_API_KEY=".length).trim().replace(/^["']|["']$/g, "");
+      return Boolean(value && !value.toLowerCase().includes("your_api_key"));
     }
   } catch {
     return false;
@@ -63,10 +59,10 @@ async function hasGeminiApiKey(): Promise<boolean> {
 }
 
 const ARTIFACT_LABELS: Record<keyof RunArtifacts, string> = {
-  simulationResultsJson: "Simulation Results JSON",
-  resultsCsv: "Simulation Results CSV",
-  baselineResultsJson: "Baseline Results JSON",
-  baselineResultsCsv: "Baseline Results CSV",
+  simulationResultsJson: "Simulation Results",
+  resultsCsv: "Results CSV",
+  baselineResultsJson: "Baseline Results",
+  baselineResultsCsv: "Baseline CSV",
   metricsSummaryJson: "Metrics Summary",
   resultsFigurePng: "Results Figure",
 };
@@ -113,7 +109,7 @@ function buildSimulationArgs(record: RunRecord): string[] {
 }
 
 function buildAnalyzeArgs(record: RunRecord): string[] {
-  return [
+  const args = [
     path.join(process.cwd(), "..", "scripts", "analyze_results.py"),
     "--results-csv",
     record.artifacts.resultsCsv,
@@ -124,55 +120,39 @@ function buildAnalyzeArgs(record: RunRecord): string[] {
     "--metrics-out",
     record.artifacts.metricsSummaryJson,
   ];
-}
-
-function buildPaperUpdateArgs(record: RunRecord): string[] {
-  const args = [
-    path.join(process.cwd(), "..", "scripts", "update_paper.py"),
-    "--paper",
-    record.paperUpdate.paperPath,
-    "--metrics",
-    record.artifacts.metricsSummaryJson,
-  ];
-
-  if (record.paperUpdate.inplace) {
-    args.push("--inplace");
-  } else {
-    args.push("--output", record.paperUpdate.outputPath);
+  
+  if (record.config.maxSteps <= 5) {
+    args.push("--quick");
   }
-
+  
   return args;
 }
 
 async function appendLog(runId: string, message: string): Promise<void> {
-  const line = `[${nowIso()}] ${message}\n`;
-  await fs.appendFile(resolveRunLogPath(runId), line, "utf-8");
+  await fs.appendFile(resolveRunLogPath(runId), `[${nowIso()}] ${message}\n`, "utf-8");
 }
 
 function deriveLifecycleStatus(record: RunRecord): RunLifecycleStatus {
-  const simulation = record.stages.simulation.status;
-  const analysis = record.stages.analysis.status;
-
-  if (simulation === "canceled") {
-    return "canceled";
-  }
-  if (simulation === "failed" || analysis === "failed") {
-    return "failed";
-  }
-  if (simulation === "running" || analysis === "running") {
+  const { simulation, analysis } = record.stages;
+  if (simulation.status === "running" || analysis.status === "running") {
     return "running";
   }
-  if (simulation === "completed") {
+  if (simulation.status === "failed" || analysis.status === "failed") {
+    return "failed";
+  }
+  if (simulation.status === "canceled" || analysis.status === "canceled") {
+    return "canceled";
+  }
+  if (simulation.status === "completed" && analysis.status === "completed") {
     return "completed";
   }
   return record.lifecycleStatus;
 }
 
 async function startStageProcess(runId: string, stage: RunStage, args: string[]): Promise<number> {
-  const logPath = resolveRunLogPath(runId);
   await appendLog(runId, `[stage:${stage}] started`);
 
-  const logWriter = createWriteStream(logPath, { flags: "a" });
+  const logWriter = createWriteStream(resolveRunLogPath(runId), { flags: "a" });
   const proc = spawn(PYTHON_BIN, args, {
     cwd: path.resolve(process.cwd(), ".."),
     env: process.env,
@@ -182,13 +162,12 @@ async function startStageProcess(runId: string, stage: RunStage, args: string[])
   proc.stdout.pipe(logWriter);
   proc.stderr.pipe(logWriter);
 
-  proc.on("close", (code, signal) => {
-    void updateRunRecord(runId, (record) => {
+  proc.on("close", async (code, signal) => {
+    await updateRunRecord(runId, (record) => {
       const next = { ...record };
       const stageRecord = { ...next.stages[stage] };
-      const wasCanceled = stageRecord.status === "canceled";
 
-      if (wasCanceled || signal === "SIGTERM") {
+      if (signal === "SIGTERM") {
         stageRecord.status = "canceled";
       } else if (code === 0) {
         stageRecord.status = "completed";
@@ -214,15 +193,33 @@ async function startStageProcess(runId: string, stage: RunStage, args: string[])
       await appendLog(runId, `[stage:${stage}] failed to persist close state: ${String(error)}`);
     });
 
-    void appendLog(
-      runId,
-      `[stage:${stage}] finished code=${code ?? "null"} signal=${signal ?? "none"}`,
-    );
+    void appendLog(runId, `[stage:${stage}] finished code=${code ?? "null"} signal=${signal ?? "none"}`);
     logWriter.end();
+
+    if (stage === "simulation" && code === 0) {
+      await appendLog(runId, "Simulation completed successfully. Auto-triggering analysis...");
+      try {
+        await triggerAnalysis(runId);
+      } catch (analysisError) {
+        await appendLog(runId, `Failed to auto-trigger analysis: ${String(analysisError)}`);
+      }
+    }
   });
 
   proc.on("error", (error) => {
     void appendLog(runId, `[stage:${stage}] process error: ${String(error)}`);
+    void updateRunRecord(runId, (record) => {
+      const next = { ...record };
+      const stageRecord = { ...next.stages[stage]};
+      stageRecord.status = "failed";
+      stageRecord.error = `Process spawn error: ${String(error)}`;
+      stageRecord.endedAt = nowIso();
+      next.stages = { ...next.stages, [stage]: stageRecord };
+      next.lifecycleStatus = "failed";
+      return next;
+    }).catch(async (err) => {
+      await appendLog(runId, `[stage:${stage}] failed to persist error state: ${String(err)}`);
+    });
   });
 
   return proc.pid ?? -1;
@@ -231,12 +228,14 @@ async function startStageProcess(runId: string, stage: RunStage, args: string[])
 function parseProgressFromLogs(lines: string[], record: RunRecord): RunProgress {
   const sessionRegex = /Session\s+(\d+)\/(\d+)/i;
   const baselineRegex = /Baseline\s+(\d+)\/(\d+)/i;
+  const warningRegex = /Warning|warning/i;
 
   let completedSessions = 0;
   let totalSessions = record.personaCount * record.config.repeats;
   let completedBaselineRuns = 0;
   let totalBaselineRuns = record.config.skipBaseline ? 0 : record.config.baselineRuns;
   let errorLines = 0;
+  let warningLines = 0;
   let stage: RunProgress["stage"] = "idle";
 
   for (const line of lines) {
@@ -261,16 +260,15 @@ function parseProgressFromLogs(lines: string[], record: RunRecord): RunProgress 
     if (line.includes("Error:") || line.includes("error:")) {
       errorLines += 1;
     }
+    if (warningRegex.test(line)) {
+      warningLines += 1;
+    }
   }
 
   const simTotal = Math.max(totalSessions + totalBaselineRuns, 1);
   const simDone = Math.min(completedSessions + completedBaselineRuns, simTotal);
   const simProgress = simDone / simTotal;
-  const analysisProgress = record.stages.analysis.status === "completed"
-    ? 1
-    : record.stages.analysis.status === "running"
-      ? 0.5
-      : 0;
+  const analysisProgress = record.stages.analysis.status === "completed" ? 1 : record.stages.analysis.status === "running" ? 0.5 : 0;
 
   const weighted = 0.8 * simProgress + 0.2 * analysisProgress;
 
@@ -295,7 +293,6 @@ export async function readRunLogs(runId: string, tail = 200): Promise<string[]> 
       return [];
     }
 
-    // Read only the tail of the log file to keep polling memory usage bounded.
     const maxBytes = 256 * 1024;
     const bytesToRead = Math.min(stats.size, maxBytes);
     const start = stats.size - bytesToRead;
@@ -319,7 +316,7 @@ export async function readRunLogs(runId: string, tail = 200): Promise<string[]> 
 }
 
 export async function listArtifacts(record: RunRecord): Promise<ArtifactInfo[]> {
-  const entries = await Promise.all(
+  const artifacts = await Promise.all(
     (Object.keys(record.artifacts) as Array<keyof RunArtifacts>).map(async (key) => {
       const relativePath = record.artifacts[key];
       const absolutePath = resolveFromRepo(relativePath);
@@ -338,11 +335,11 @@ export async function listArtifacts(record: RunRecord): Promise<ArtifactInfo[]> 
         path: relativePath,
         exists,
         downloadUrl: `/api/runs/${record.runId}/artifact?key=${key}`,
-      } satisfies ArtifactInfo;
+      };
     }),
   );
 
-  return entries;
+  return artifacts;
 }
 
 export async function listRuns(): Promise<RunRecord[]> {
@@ -370,6 +367,12 @@ export async function createAndStartRun(inputConfig: Partial<RunConfig> | undefi
     }
 
     const personaCount = await readPersonaCount(config.personasPath);
+    const totalSessions = personaCount * config.repeats + (config.skipBaseline ? 0 : config.baselineRuns);
+    
+    if (totalSessions > 10) {
+      throw new Error(`Total sessions (${totalSessions}) exceeds maximum limit of 10. Reduce repeats or baseline runs.`);
+    }
+
     const record = await createRunRecord(config, personaCount);
 
     await updateRunRecord(record.runId, (current) => ({
@@ -413,6 +416,7 @@ export async function getRunDetails(runId: string): Promise<{
   const logs = await readRunLogs(runId, 150);
   const progress = parseProgressFromLogs(logs, run);
   const artifacts = await listArtifacts(run);
+
   return {
     run,
     progress,
@@ -423,18 +427,10 @@ export async function getRunDetails(runId: string): Promise<{
 
 export async function cancelRun(runId: string): Promise<RunRecord> {
   const run = await readRunRecord(runId);
-  const pid = run.pids.simulation;
-
-  if (!pid || run.stages.simulation.status !== "running") {
-    return run;
-  }
-
-  try {
-    process.kill(pid, "SIGTERM");
-  } catcsimPid = run.pids.simulation;
+  const simPid = run.pids.simulation;
   const analysisPid = run.pids.analysis;
 
-  if (simPid && run.stages.simulation.status === "running") {
+  if (simPid) {
     try {
       process.kill(simPid, "SIGTERM");
     } catch {
@@ -442,7 +438,7 @@ export async function cancelRun(runId: string): Promise<RunRecord> {
     }
   }
 
-  if (analysisPid && run.stages.analysis.status === "running") {
+  if (analysisPid) {
     try {
       process.kill(analysisPid, "SIGTERM");
     } catch {
@@ -450,56 +446,44 @@ export async function cancelRun(runId: string): Promise<RunRecord> {
     }
   }
 
-  const updated = await updateRunRecord(runId, (current) => {
-    const next = { ...current };
-    if (next.stages.simulation.status === "running") {
-      next.stages.simulation.status = "canceled";
-      next.stages.simulation.endedAt = new Date().toISOString();
-    }
-    if (next.stages.analysis.status === "running") {
-      next.stages.analysis.status = "canceled";
-      next.stages.analysis.endedAt = new Date().toISOString();
-    }
-    next.lifecycleStatus = "canceled";
-    return next;
-  });
+  const updated = await updateRunRecord(runId, (current) => ({
+    ...current,
+    lifecycleStatus: "canceled",
+    currentStage: "idle",
+    stages: {
+      ...current.stages,
+      simulation:
+        current.stages.simulation.status === "running"
+          ? { ...current.stages.simulation, status: "canceled", endedAt: nowIso() }
+          : current.stages.simulation,
+      analysis:
+        current.stages.analysis.status === "running"
+          ? { ...current.stages.analysis, status: "canceled", endedAt: nowIso() }
+          : current.stages.analysis,
+    },
+    pids: {
+      simulation: undefined,
+      analysis: undefined,
+    },
+  }));
 
+  await appendLog(runId, "Run canceled by user request.");
   return updated;
 }
 
 export async function deleteRun(runId: string): Promise<void> {
   const run = await readRunRecord(runId);
-  
-  // 1. Kill if running
   if (run.lifecycleStatus === "running") {
     await cancelRun(runId);
   }
 
-  // 2. Delete run directory
-  const runDir = resolveRunDir(runId);
-  try {
-    await fs.rm(runDir, { recursive: true, force: true });
-  } catch (err) {
-    console.error(`Failed to delete run directory ${runDir}:`, err);
-  }
+  await fs.rm(resolveRunDir(runId), { recursive: true, force: true });
 
-  // 3. Update index
   const indexPath = resolveRunsIndexPath();
   const raw = await fs.readFile(indexPath, "utf-8");
   const ids = JSON.parse(raw) as string[];
-  const nextIds = ids.filter(id => id !== runId);
-  await fs.writeFile(indexPath, JSON.stringify(nextIds, null, 2), "utf-8");
-}: nowIso(),
-      },
-    },
-    pids: {
-      ...current.pids,
-      simulation: undefined,
-    },
-  }));
-
-  await appendLog(runId, "Simulation canceled by user request.");
-  return updated;
+  const nextIds = ids.filter((id) => id !== runId);
+  await fs.writeFile(indexPath, `${JSON.stringify(nextIds, null, 2)}\n`, "utf-8");
 }
 
 export async function triggerAnalysis(runId: string): Promise<RunRecord> {
@@ -530,15 +514,13 @@ export async function triggerAnalysis(runId: string): Promise<RunRecord> {
 
   const pid = await startStageProcess(runId, "analysis", buildAnalyzeArgs(run));
 
-  const updated = await updateRunRecord(runId, (current) => ({
+  return updateRunRecord(runId, (current) => ({
     ...current,
     pids: {
       ...current.pids,
       analysis: pid > 0 ? pid : undefined,
     },
   }));
-
-  return updated;
 }
 
 function normalizePaperPath(input: string, fallback: string): string {
@@ -550,65 +532,6 @@ function normalizePaperPath(input: string, fallback: string): string {
   return toRepoRelative(absolutePath);
 }
 
-export async function triggerPaperUpdate(
-  runId: string,
-  input: { paperPath?: string; inplace?: boolean; outputPath?: string },
-): Promise<RunRecord> {
-  const run = await readRunRecord(runId);
-
-  if (run.stages.analysis.status !== "completed") {
-    throw new Error("Analysis must complete before paper update can start.");
-  }
-  if (run.stages.paper_update.status === "running") {
-    throw new Error("Paper update is already running.");
-  }
-
-  const inplace = Boolean(input.inplace);
-  const paperPath = normalizePaperPath(input.paperPath ?? run.paperUpdate.paperPath, run.paperUpdate.paperPath);
-  const outputPath = inplace
-    ? paperPath
-    : normalizePaperPath(input.outputPath ?? run.artifacts.updatedPaperDocx, run.artifacts.updatedPaperDocx);
-  const paperAbsolute = resolveFromRepo(paperPath);
-  const backupPath = toRepoRelative(path.join(path.dirname(paperAbsolute), `${path.parse(paperAbsolute).name}.backup.docx`));
-
-  await updateRunRecord(runId, (current) => ({
-    ...current,
-    lifecycleStatus: "running",
-    currentStage: "paper_update",
-    stages: {
-      ...current.stages,
-      paper_update: {
-        ...current.stages.paper_update,
-        status: "running",
-        startedAt: nowIso(),
-        endedAt: undefined,
-        error: undefined,
-      },
-    },
-    artifacts: {
-      ...current.artifacts,
-      updatedPaperDocx: outputPath,
-      paperBackupDocx: backupPath,
-    },
-    paperUpdate: {
-      paperPath,
-      inplace,
-      outputPath,
-      backupPath,
-    },
-  }));
-
-  const current = await readRunRecord(runId);
-  const pid = await startStageProcess(runId, "paper_update", buildPaperUpdateArgs(current));
-
-  return updateRunRecord(runId, (next) => ({
-    ...next,
-    pids: {
-      ...next.pids,
-      paper_update: pid > 0 ? pid : undefined,
-    },
-  }));
-}
 
 function parseCsvRows(text: string, maxRows: number): Array<Record<string, string>> {
   const lines = text
@@ -621,9 +544,7 @@ function parseCsvRows(text: string, maxRows: number): Array<Record<string, strin
   }
 
   const headers = lines[0].split(",").map((value) => value.trim());
-  const rows = lines.slice(1, maxRows + 1);
-
-  return rows.map((line) => {
+  return lines.slice(1, maxRows + 1).map((line) => {
     const values = line.split(",");
     const row: Record<string, string> = {};
     headers.forEach((header, index) => {
@@ -646,22 +567,19 @@ export async function readResultsPayload(runId: string): Promise<ResultsPayload>
   let chartUrl: string | null = null;
 
   try {
-    const raw = await fs.readFile(metricsPath, "utf-8");
-    metrics = JSON.parse(raw) as Record<string, unknown>;
+    metrics = JSON.parse(await fs.readFile(metricsPath, "utf-8")) as Record<string, unknown>;
   } catch {
     metrics = null;
   }
 
   try {
-    const csv = await fs.readFile(resultsCsvPath, "utf-8");
-    rows = parseCsvRows(csv, 50);
+    rows = parseCsvRows(await fs.readFile(resultsCsvPath, "utf-8"), 50);
   } catch {
     rows = [];
   }
 
   try {
-    const csv = await fs.readFile(baselineCsvPath, "utf-8");
-    baselineRows = parseCsvRows(csv, 50);
+    baselineRows = parseCsvRows(await fs.readFile(baselineCsvPath, "utf-8"), 50);
   } catch {
     baselineRows = [];
   }
@@ -700,7 +618,6 @@ export async function resolveArtifact(
 
   const content = await fs.readFile(absolute);
   const ext = path.extname(absolute).toLowerCase();
-
   const contentType =
     ext === ".json"
       ? "application/json"
@@ -708,7 +625,9 @@ export async function resolveArtifact(
         ? "text/csv"
         : ext === ".png"
           ? "image/png"
-          : "application/octet-stream";
+          : ext === ".docx"
+            ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            : "application/octet-stream";
 
   return {
     content,

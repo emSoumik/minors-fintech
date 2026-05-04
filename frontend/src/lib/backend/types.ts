@@ -60,7 +60,7 @@ export interface LogEntry {
 }
 
 export interface RunProgress {
-  stage: "simulation" | "baseline" | "analysis" | "paper_update" | "idle";
+  stage: "simulation" | "baseline" | "analysis" | "idle";
   completedSessions: number;
   totalSessions: number;
   completedBaselineRuns: number;

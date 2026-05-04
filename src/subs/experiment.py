@@ -15,9 +15,9 @@ import pandas as pd
 from .llm_client import GeminiClient
 from .simulation import run_simulation, run_unpersonalized_baseline
 
-DEFAULT_MAX_PARALLEL = 4
+DEFAULT_MAX_PARALLEL = 5
 MIN_PARALLEL = 1
-MAX_PARALLEL = 4
+MAX_PARALLEL = 5
 DEFAULT_BASELINE_RUNS = 4
 MAX_BASELINE_RUNS = 4
 

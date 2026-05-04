@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/Header";
-import { Activity, BarChart3, FileText, Loader2, XCircle } from "lucide-react";
-import { cancelRun, getRunDetails, listRuns, triggerAnalysis } from "@/lib/api";
+import { Activity, Loader2, XCircle } from "lucide-react";
+import { cancelRun, getRunDetails, getRunLogs, listRuns } from "@/lib/api";
 import { RunRecord } from "@/lib/backend/types";
 
 export function MonitorContent() {
@@ -15,11 +15,13 @@ export function MonitorContent() {
   const [runs, setRuns] = useState<RunRecord[]>([]);
   const [selectedRunId, setSelectedRunId] = useState(initialRunId);
   const [details, setDetails] = useState<Awaited<ReturnType<typeof getRunDetails>> | null>(null);
+  const [logs, setLogs] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
-  const [isTriggeringAnalysis, setIsTriggeringAnalysis] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isRefreshingDetailsRef = useRef(false);
+  const logsContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
 
   const refreshRuns = useCallback(async () => {
     try {
@@ -59,12 +61,28 @@ export function MonitorContent() {
     }
   }, [selectedRunId]);
 
+  const loadInitialLogs = useCallback(async () => {
+    if (!selectedRunId) {
+      setLogs([]);
+      return;
+    }
+
+    try {
+      const initialLogs = await getRunLogs(selectedRunId, 500);
+      setLogs(initialLogs);
+    } catch (logsError) {
+      const message = logsError instanceof Error ? logsError.message : String(logsError);
+      setError(message);
+    }
+  }, [selectedRunId]);
+
   useEffect(() => {
     void refreshRuns();
   }, [refreshRuns]);
 
   useEffect(() => {
     void refreshDetails();
+    void loadInitialLogs();
 
     if (!selectedRunId) {
       return;
@@ -75,7 +93,38 @@ export function MonitorContent() {
     }, 2000);
 
     return () => window.clearInterval(interval);
-  }, [refreshDetails, selectedRunId]);
+  }, [refreshDetails, loadInitialLogs, selectedRunId]);
+
+  useEffect(() => {
+    if (shouldAutoScrollRef.current && logsContainerRef.current) {
+      logsContainerRef.current.scrollTop = logsContainerRef.current.scrollHeight;
+    }
+  }, [logs]);
+
+  useEffect(() => {
+    if (!selectedRunId) {
+      return;
+    }
+
+    const eventSource = new EventSource(`/api/runs/${selectedRunId}/logs?stream=true`);
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.line) {
+          setLogs((prev) => [...prev, data.line].slice(-500));
+        }
+      } catch {
+      }
+    };
+
+    eventSource.onerror = () => {
+      eventSource.close();
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, [selectedRunId]);
 
   const selectedRun = useMemo(
     () => runs.find((run) => run.runId === selectedRunId) ?? null,
@@ -100,25 +149,7 @@ export function MonitorContent() {
     }
   };
 
-  const runAnalysis = async () => {
-    if (!selectedRunId || isTriggeringAnalysis) {
-      return;
-    }
-
-    setIsTriggeringAnalysis(true);
-    try {
-      await triggerAnalysis(selectedRunId);
-      await refreshDetails();
-    } catch (analysisError) {
-      const message = analysisError instanceof Error ? analysisError.message : String(analysisError);
-      setError(message);
-    } finally {
-      setIsTriggeringAnalysis(false);
-    }
-  };
-
   const canCancel = details?.run.stages.simulation.status === "running";
-  const canTriggerAnalysis = details?.run.stages.simulation.status === "completed";
 
   return (
     <div className="flex h-full flex-col bg-stone-50/50">
@@ -161,26 +192,6 @@ export function MonitorContent() {
               {isCancelling ? <Loader2 className="h-3 w-3 animate-spin" /> : <XCircle className="h-3 w-3" />}
               Cancel Run
             </button>
-
-            <button
-              type="button"
-              onClick={runAnalysis}
-              disabled={!canTriggerAnalysis || isTriggeringAnalysis}
-              className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-extrabold uppercase tracking-widest text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isTriggeringAnalysis ? <Loader2 className="h-3 w-3 animate-spin" /> : <BarChart3 className="h-3 w-3" />}
-              Trigger Analysis
-            </button>
-
-            {selectedRunId ? (
-              <Link
-                href={`/paper-update?runId=${selectedRunId}`}
-                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-widest text-stone-700 transition hover:bg-stone-100"
-              >
-                <FileText className="h-3 w-3" />
-                Paper Update
-              </Link>
-            ) : null}
           </div>
 
           {error ? (
@@ -214,10 +225,9 @@ export function MonitorContent() {
             <h3 className="text-lg font-black tracking-tight text-stone-900">Stage Status</h3>
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin text-stone-500" /> : null}
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <StageCard title="Simulation" status={details?.run.stages.simulation.status ?? "pending"} />
             <StageCard title="Analysis" status={details?.run.stages.analysis.status ?? "pending"} />
-            <StageCard title="Paper Update" status={details?.run.stages.paper_update.status ?? "pending"} />
           </div>
           <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-stone-100">
             <div
@@ -264,15 +274,37 @@ export function MonitorContent() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm h-96">
-          <div className="mb-4 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-stone-700" />
-            <h3 className="text-lg font-black tracking-tight text-stone-900">Live Logs</h3>
+        <section className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm h-[500px]">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-stone-700" />
+              <h3 className="text-lg font-black tracking-tight text-stone-900">Live Logs</h3>
+              <span className="text-xs font-medium text-stone-500">({logs.length} lines)</span>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-stone-600">
+              <input
+                type="checkbox"
+                checked={shouldAutoScrollRef.current}
+                onChange={(e) => {
+                  shouldAutoScrollRef.current = e.target.checked;
+                }}
+                className="rounded border-stone-300"
+              />
+              Auto-scroll
+            </label>
           </div>
-          <div className="h-80 overflow-auto rounded-xl border border-stone-200 bg-stone-950 p-4 font-mono text-xs text-stone-100">
-            {details?.logs.length ? (
-              details.logs.map((line, index) => (
-                <p key={`${line}-${index}`} className="leading-relaxed">
+          <div
+            ref={logsContainerRef}
+            onScroll={(e) => {
+              const target = e.currentTarget;
+              const isAtBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 50;
+              shouldAutoScrollRef.current = isAtBottom;
+            }}
+            className="h-[420px] overflow-auto rounded-xl border border-stone-200 bg-stone-950 p-4 font-mono text-xs text-stone-100"
+          >
+            {logs.length ? (
+              logs.map((line, index) => (
+                <p key={`${line}-${index}`} className="leading-relaxed whitespace-pre-wrap">
                   {line}
                 </p>
               ))

@@ -6,41 +6,43 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/Header";
 import { createRun, listRuns } from "@/lib/api";
 import { RunRecord } from "@/lib/backend/types";
-import { Play, Loader2, FlaskConical, Beaker, Rocket, ArrowRight } from "lucide-react";
+import { Play, Loader2, FlaskConical, Beaker, Rocket, ArrowRight, Sparkles } from "lucide-react";
 
 const presets = {
   quick: {
     label: "Quick Smoke",
     icon: FlaskConical,
-    values: { repeats: 1, baselineRuns: 2, maxSteps: 6, maxParallel: 4 },
+    values: { repeats: 1, baselineRuns: 2, maxSteps: 3, maxParallel: 5 },
   },
   standard: {
     label: "Standard Paper",
     icon: Beaker,
-    values: { repeats: 2, baselineRuns: 4, maxSteps: 10, maxParallel: 4 },
+    values: { repeats: 2, baselineRuns: 4, maxSteps: 5, maxParallel: 5 },
   },
   deep: {
     label: "Deep Evaluation",
     icon: Rocket,
-    values: { repeats: 3, baselineRuns: 4, maxSteps: 15, maxParallel: 4 },
+    values: { repeats: 2, baselineRuns: 4, maxSteps: 8, maxParallel: 5 },
   },
 } as const;
 
 export default function NewRunPage() {
   const router = useRouter();
-  const [personasPath, setPersonasPath] = useState("data/personas.json");
+  const [personasPath, setPersonasPath] = useState("data/personas_smoke.json");
   const [repeats, setRepeats] = useState(1);
   const [baselineRuns, setBaselineRuns] = useState(4);
-  const [maxSteps, setMaxSteps] = useState(10);
-  const [model, setModel] = useState("gemini-2.5-flash");
+  const [maxSteps, setMaxSteps] = useState(5);
+  const [model, setModel] = useState("gemini-3.1-flash-lite-preview");
   const [temperature, setTemperature] = useState(0.6);
-  const [maxParallel, setMaxParallel] = useState(4);
+  const [maxParallel, setMaxParallel] = useState(5);
   const [sleep, setSleep] = useState(0.8);
   const [skipBaseline, setSkipBaseline] = useState(false);
 
   const [recentRuns, setRecentRuns] = useState<RunRecord[]>([]);
   const [isLoadingRuns, setIsLoadingRuns] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [isGeneratingPersonas, setIsGeneratingPersonas] = useState(false);
+  const [personaCount, setPersonaCount] = useState(3);
   const [error, setError] = useState<string | null>(null);
 
   const formIsValid = useMemo(() => {
@@ -53,7 +55,7 @@ export default function NewRunPage() {
       temperature >= 0 &&
       temperature <= 2 &&
       maxParallel >= 1 &&
-      maxParallel <= 4
+      maxParallel <= 5
     );
   }, [baselineRuns, maxParallel, maxSteps, model, personasPath, repeats, temperature]);
 
@@ -77,6 +79,44 @@ export default function NewRunPage() {
     setBaselineRuns(values.baselineRuns);
     setMaxSteps(values.maxSteps);
     setMaxParallel(values.maxParallel);
+  };
+
+  const generatePersonas = async () => {
+    if (isGeneratingPersonas) {
+      return;
+    }
+
+    setIsGeneratingPersonas(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/personas/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: personaCount, model }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to generate personas");
+      }
+
+      const data = await response.json();
+      const personas = data.personas;
+
+      await fetch("/api/personas/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ personas, path: personasPath }),
+      });
+
+      setError(`Successfully generated ${personas.length} personas and saved to ${personasPath}`);
+    } catch (generateError) {
+      const message = generateError instanceof Error ? generateError.message : String(generateError);
+      setError(message);
+    } finally {
+      setIsGeneratingPersonas(false);
+    }
   };
 
   const launchRun = async () => {
@@ -112,6 +152,20 @@ export default function NewRunPage() {
   useEffect(() => {
     void loadRuns();
   }, [loadRuns]);
+
+  useEffect(() => {
+    const checkAndGeneratePersonas = async () => {
+      try {
+        const response = await fetch(`/api/personas/check?path=${encodeURIComponent(personasPath)}`);
+        const data = await response.json();
+        if (!data.exists || data.isEmpty) {
+          await generatePersonas();
+        }
+      } catch {
+      }
+    };
+    void checkAndGeneratePersonas();
+  }, [personasPath]);
 
   return (
     <div className="flex h-full flex-col bg-stone-50/50">
@@ -157,6 +211,49 @@ export default function NewRunPage() {
             })}
           </div>
 
+          <div className="rounded-2xl border border-stone-200 bg-stone-50 p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-stone-400">
+                Personas
+              </p>
+              <div className="flex items-center gap-2">
+                <NumberInput
+                  label="Count"
+                  value={personaCount}
+                  min={1}
+                  max={10}
+                  onChange={setPersonaCount}
+                />
+                <button
+                  type="button"
+                  onClick={generatePersonas}
+                  disabled={isGeneratingPersonas}
+                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-extrabold uppercase tracking-widest text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isGeneratingPersonas ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                  Generate
+                </button>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="rounded-xl border border-stone-200 bg-white px-4 py-3">
+                <p className="text-sm font-extrabold text-stone-900">Sarah Miller</p>
+                <p className="text-xs font-medium text-stone-500">Freelance Graphic Designer • Impulse Buyer</p>
+                <p className="mt-2 text-xs text-stone-600">Easily swayed by attractive visuals and limited-time offers. Makes purchases on a whim, rarely returning items.</p>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-4 py-3">
+                <p className="text-sm font-extrabold text-stone-900">Eleanor Vance</p>
+                <p className="text-xs font-medium text-stone-500">Librarian • Value-Conscious</p>
+                <p className="mt-2 text-xs text-stone-600">Meticulously researches products across multiple sites. Prefers durable, high-quality items over impulse buys.</p>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-4 py-3">
+                <p className="text-sm font-extrabold text-stone-900">Sarah Chen</p>
+                <p className="text-xs font-medium text-stone-500">Accountant • Price-First</p>
+                <p className="mt-2 text-xs text-stone-600">Meticulously compares prices and reads reviews. Prefers trusted brands to minimize potential disappointment.</p>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-5">
             <Input label="Personas File" value={personasPath} onChange={setPersonasPath} />
             <Input label="Model" value={model} onChange={setModel} />
@@ -178,10 +275,10 @@ export default function NewRunPage() {
               onChange={setTemperature}
             />
             <NumberInput
-              label="Max Parallel (1-4)"
+              label="Max Parallel (1-5)"
               value={maxParallel}
               min={1}
-              max={4}
+              max={5}
               onChange={setMaxParallel}
             />
             <NumberInput label="Submission Sleep (s)" value={sleep} min={0} step={0.1} onChange={setSleep} />
@@ -205,7 +302,7 @@ export default function NewRunPage() {
 
           <div className="mt-8 flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-widest text-stone-400">
-              Backend-enforced parallel bounds: 1 to 4
+              Backend-enforced parallel bounds: 1 to 5
             </p>
             <button
               type="button"

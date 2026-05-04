@@ -109,7 +109,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate synthetic personas for SUBS")
     parser.add_argument("--count", type=int, default=50, help="Number of personas to generate")
     parser.add_argument("--output", default="data/personas.json", help="Output JSON path")
-    parser.add_argument("--model", default="gemini-2.5-flash", help="Gemini model")
+    parser.add_argument("--model", default="gemini-3.1-flash-lite-preview", help="Gemini model")
     parser.add_argument("--temperature", type=float, default=0.7, help="Sampling temperature")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for trait generation")
     parser.add_argument("--sleep", type=float, default=0.3, help="Delay between API calls")

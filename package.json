@@ -4,13 +4,13 @@
   "description": "Synthetic User Behavior Simulation Control Plane",
   "private": true,
   "scripts": {
-    "dev": "npm run dev:stack",
+    "dev": "concurrently --kill-others --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"npm run backend:dev\" \"npm run frontend:dev\"",
+    "backend:dev": ". .venv/bin/activate && python src/app.py",
+    "backend": ". .venv/bin/activate && python src/app.py",
+    "frontend:dev": "cd frontend && npm run dev",
     "frontend": "cd frontend && npm run dev",
-    "dev:stack": "concurrently --kill-others --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"npm run backend\" \"npm run frontend\"",
-    "backend": ".venv/bin/python -m src.app",
     "build": "cd frontend && npm run build",
-    "start:frontend": "cd frontend && npm start",
-    "start": "npm run build && npm run start:frontend",
+    "start": "npm run build && concurrently --kill-others --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"npm run backend\" \"cd frontend && npm start\"",
     "lint": "cd frontend && npm run lint"
   },
   "devDependencies": {
