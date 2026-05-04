@@ -14,7 +14,6 @@ export const navigation = [
   { name: "New Run", href: "/", icon: PlusCircle },
   { name: "Monitor", href: "/monitor", icon: Activity },
   { name: "Results", href: "/results", icon: BarChart3 },
-  { name: "Paper Update", href: "/paper-update", icon: FileText },
 ];
 
 export const Sidebar = () => {

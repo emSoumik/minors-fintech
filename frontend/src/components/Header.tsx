@@ -7,18 +7,20 @@ interface HeaderProps {
   status?: "idle" | "active" | "error";
 }
 
-export const Header = ({ title, environment = "PRODUCTION", status = "idle" }: HeaderProps) => {
+export const Header = ({ title, environment = "LOCAL", status = "idle" }: HeaderProps) => {
   return (
     <header className="h-20 bg-stone-50/90 border-b border-stone-200/50 backdrop-blur-xl flex items-center px-8 sticky top-0 z-50 justify-between shrink-0">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2 text-stone-400 font-medium text-sm">
-          <span>Overview</span>
+          <span>Simulation</span>
           <ChevronRight className="w-4 h-4" />
         </div>
         <h1 className="text-xl font-extrabold text-stone-900 tracking-tight">{title}</h1>
         <div className={cn(
           "ml-4 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest border",
-          environment === "PRODUCTION" ? "bg-amber-100/50 text-amber-700 border-amber-200" : "bg-stone-200/50 text-stone-700 border-stone-300"
+          environment === "PRODUCTION" ? "bg-amber-100/50 text-amber-700 border-amber-200" : 
+          environment === "LOCAL" ? "bg-emerald-100/50 text-emerald-700 border-emerald-200" :
+          "bg-stone-200/50 text-stone-700 border-stone-300"
         )}>
           {environment}
         </div>

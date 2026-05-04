@@ -10,7 +10,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SUBS Control Plane",
-  description: "SUBS run orchestration, monitoring, analysis, and paper update control plane",
+  description: "SUBS run orchestration, monitoring, and analysis control plane",
 };
 
 export default function RootLayout({

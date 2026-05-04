@@ -10,12 +10,12 @@ import { Play, Loader2, FlaskConical, Beaker, Rocket, ArrowRight, Sparkles } fro
 
 const presets = {
   quick: {
-    label: "Quick Smoke",
+    label: "Quick Validation",
     icon: FlaskConical,
     values: { repeats: 1, baselineRuns: 2, maxSteps: 3, maxParallel: 5 },
   },
   standard: {
-    label: "Standard Paper",
+    label: "Standard Run",
     icon: Beaker,
     values: { repeats: 2, baselineRuns: 4, maxSteps: 5, maxParallel: 5 },
   },

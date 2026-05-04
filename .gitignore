@@ -6,9 +6,11 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Virtual environment
+# Virtual environment (includes symlinks)
 .venv/
 venv/
+.venv
+venv
 
 # Local secrets
 .env
@@ -50,3 +52,4 @@ frontend/next-env.d.ts
 outputs/
 data/personas.json
 *.backup.docx
+AGENTS.md
